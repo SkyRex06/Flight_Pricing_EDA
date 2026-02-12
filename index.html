@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Flight Fare Predictor</title>
+    <style>
+      body { font-family: Arial, sans-serif; margin: 0; background: #f4f7fb; color: #222; }
+      .container { max-width: 900px; margin: 2rem auto; background: white; padding: 2rem; border-radius: 12px; box-shadow: 0 6px 24px rgba(0,0,0,.08); }
+      h1 { margin-top: 0; }
+      .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; }
+      label { display: block; font-size: 0.9rem; margin-bottom: .35rem; }
+      input { width: 100%; padding: .55rem .7rem; border: 1px solid #d0d7e2; border-radius: 8px; }
+      button { margin-top: 1.2rem; background: #0057ff; color: #fff; border: 0; border-radius: 8px; padding: .75rem 1rem; cursor: pointer; font-weight: 600; }
+      button:disabled { opacity: .6; cursor: not-allowed; }
+      .result { margin-top: 1rem; padding: 1rem; border-radius: 8px; background: #eef4ff; }
+      .error { background: #ffefef; color: #9d1f1f; }
+    </style>
+  </head>
+  <body>
+    <main class="container">
+      <h1>Flight Fare Predictor</h1>
+      <p>Enter flight details and get an ML-based fare prediction.</p>
+      <form id="predictForm">
+        <div class="grid">
+          <div><label>Airline</label><input name="Airline" value="IndiGo" required /></div>
+          <div><label>Date of Journey (DD/MM/YYYY)</label><input name="Date_of_Journey" value="24/03/2019" required /></div>
+          <div><label>Source</label><input name="Source" value="Delhi" required /></div>
+          <div><label>Destination</label><input name="Destination" value="Cochin" required /></div>
+          <div><label>Route</label><input name="Route" value="DEL → BOM → COK" required /></div>
+          <div><label>Departure Time (HH:MM)</label><input name="Dep_Time" value="22:20" required /></div>
+          <div><label>Arrival Time (HH:MM)</label><input name="Arrival_Time" value="01:10" required /></div>
+          <div><label>Duration</label><input name="Duration" value="2h 50m" required /></div>
+          <div><label>Total Stops</label><input name="Total_Stops" value="1 stop" required /></div>
+          <div><label>Additional Info</label><input name="Additional_Info" value="No info" required /></div>
+        </div>
+        <button type="submit" id="submitBtn">Predict Price</button>
+      </form>
+      <div id="result" class="result" style="display:none"></div>
+    </main>
+
+    <script>
+      const form = document.getElementById('predictForm');
+      const result = document.getElementById('result');
+      const btn = document.getElementById('submitBtn');
+
+      form.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        btn.disabled = true;
+        result.style.display = 'none';
+        result.className = 'result';
+
+        const formData = new FormData(form);
+        const payload = Object.fromEntries(formData.entries());
+
+        try {
+          const response = await fetch('/api/predict', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload),
+          });
+
+          const data = await response.json();
+          if (!response.ok) {
+            throw new Error(data.detail || 'Prediction failed');
+          }
+
+          result.textContent = `Estimated fare: ₹${data.predicted_price_inr.toLocaleString('en-IN')}`;
+          result.style.display = 'block';
+        } catch (error) {
+          result.textContent = error.message;
+          result.className = 'result error';
+          result.style.display = 'block';
+        } finally {
+          btn.disabled = false;
+        }
+      });
+    </script>
+  </body>
+</html>
