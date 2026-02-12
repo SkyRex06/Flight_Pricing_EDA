@@ -1,56 +1,85 @@
-# Flight Pricing EDA
+# Flight Fare Prediction (EDA → ML → Backend + Frontend)
 
-A clean, structured exploratory data analysis (EDA) pipeline for flight pricing data, organized in a Jupyter Notebook and a source data file.
+This repository now includes a complete path from exploratory analysis data to a deployable ML app:
 
----
+- **EDA source**: `Flight.ipynb`
+- **Training data**: `Data_Train.xlsx`
+- **Model training pipeline**: `ml_model/train.py`
+- **Prediction API (FastAPI)**: `api/index.py`
+- **Frontend (HTML + JS)**: `index.html`
+- **Vercel deployment config**: `vercel.json`
 
-## Table of Contents
-1. [Project Overview](#project-overview)  
-2. [Files Included](#files-included)  
-3. [Key Analysis Steps](#key-analysis-steps)  
-4. [Setup & Dependencies](#setup--dependencies)  
----
+## 1) What this app does
 
-## Project Overview
+You can train a flight price prediction model and serve it via a backend endpoint. A frontend form sends flight details to the API and displays the predicted fare.
 
-This repository hosts an exploratory data analysis aiming to uncover patterns and factors that influence flight prices. The EDA is conducted through a Jupyter Notebook and relies on the provided dataset to draw insights and prepare for potential predictive modeling.
+## 2) Local setup
 
----
+```bash
+python -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+```
 
-## Files Included
+## 3) Train the model
 
-- **`Data_Train.xlsx`** – The dataset used for analysis, containing flight pricing and related features.  
-- **`Flight.ipynb`** – Jupyter Notebook where all analysis tasks are performed.  
-- **`README.md`** – This documentation file.
+```bash
+python ml_model/train.py
+```
 
----
+Artifacts are saved to:
 
-## Key Analysis Steps
+- `ml_model/model.joblib`
+- `ml_model/model_metadata.joblib`
 
-1. **Load the Data** – Import the dataset from `Data_Train.xlsx` into a DataFrame.  
-2. **Data Cleaning** – Identify and handle missing or anomalous values.  
-3. **Feature Exploration** – Analyze key variables such as origin/destination, airline, date, duration, and price.  
-4. **Data Visualization** – Generate plots:
-   - Flight price distribution  
-   - Price trends over time  
-   - Price comparisons across airlines or routes  
-5. **Correlation Analysis** – Determine relationships between predictors and price.  
-6. **Initial Insights** – Document observations that can guide further modeling or deeper analysis.
+## 4) Run backend locally
 
----
+```bash
+uvicorn api.index:app --reload --port 8000
+```
 
-## Setup & Dependencies
+Endpoints:
 
-Recommended environment:
+- `GET /api/health`
+- `POST /api/predict`
 
-- **Python 3.7+**  
-- **Jupyter Notebook**
+Example prediction request:
 
-Dependencies:
+```bash
+curl -X POST http://127.0.0.1:8000/api/predict \
+  -H "Content-Type: application/json" \
+  -d '{
+    "Airline": "IndiGo",
+    "Date_of_Journey": "24/03/2019",
+    "Source": "Delhi",
+    "Destination": "Cochin",
+    "Route": "DEL → BOM → COK",
+    "Dep_Time": "22:20",
+    "Arrival_Time": "01:10",
+    "Duration": "2h 50m",
+    "Total_Stops": "1 stop",
+    "Additional_Info": "No info"
+  }'
+```
 
-```text
-pandas
-numpy
-matplotlib
-seaborn
-openpyxl
+## 5) Frontend
+
+Open `index.html` with any static server, or deploy via Vercel with the provided `vercel.json`.
+
+The frontend submits to `/api/predict` and renders the returned INR estimate.
+
+## 6) Deploy on Vercel
+
+1. Push this repo to GitHub.
+2. Import the repository in Vercel.
+3. Vercel uses:
+   - `api/index.py` as a Python Serverless Function
+   - `index.html` as static frontend
+4. Ensure model artifacts are built and available in deployment (recommended: run training in CI and commit artifacts, or add a build step).
+
+## 7) Notes for production
+
+- Add request validation rules for date/time formats.
+- Replace/upgrade the model after cross-validation and feature optimization.
+- Add auth/rate-limits if exposing the API publicly.
+- Add monitoring and model versioning.
